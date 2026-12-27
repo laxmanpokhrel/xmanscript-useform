@@ -4,10 +4,10 @@ import { formContextStateType, formStateType } from '../@types';
 export const defaultFormState: formStateType = {
   isPreFillingForm: false,
   isSubmittingForm: false,
-  isSubmitionError: false,
-  isSubmitionSuccess: false,
+  isSubmissionError: false,
+  isSubmissionSuccess: false,
   hasError: false,
-  submitionError: null,
+  submissionError: null,
   hasChanges: false,
 };
 

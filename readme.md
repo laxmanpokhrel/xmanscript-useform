@@ -55,7 +55,7 @@ pnpm add @xmanscript/useform yup
 
 - **Prefilling**: Easily prefill the entire form or individual controls with separate functions.
 
-- **Form State Management**: Access and monitor various form states, including isSubmittingForm, hasError, submitionError, isPreFillingForm, and more.
+- **Form State Management**: Access and monitor various form states, including isSubmittingForm, hasError, submissionError, isPreFillingForm, and more.
 
 - **Validation Logic**: Validation logic is handled by default, preventing submission in case of validation errors.
 

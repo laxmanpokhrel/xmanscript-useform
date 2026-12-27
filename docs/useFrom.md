@@ -88,7 +88,7 @@ const { register } = useForm({
     },
     submitHandler:(packet,sandBoxObject)=>{
       const { initialPacket, currentPacket, differencePacket } = packet;
-      // handle form submition here
+      // handle form submission here
     }
   });
   ```
@@ -208,7 +208,7 @@ By default form is validated when the value changes and before submiting form. W
         submitHandler:(packet,sandBoxObject)=>{
           const { initialPacket, currentPacket, differencePacket }=packet;
           const { parcel }=sandBoxObject;
-          // handle form submition here
+          // handle form submission here
         }
       });
     ```

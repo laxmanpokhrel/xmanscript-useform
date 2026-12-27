@@ -13,13 +13,13 @@ When working with forms using `useForm`, you can access various states to handle
    - Signals whether the form is currently being submitted.
    - `true` during form submission, `false` otherwise.
 
-3. **`isSubmitionError` (boolean):**
+3. **`isSubmissionError` (boolean):**
    - Indicates whether a submission error has occurred in the form.
    - `true` if there is a submission error, `false` otherwise.
 
-4. **`submitionError` (error object):**
+4. **`submissionError` (error object):**
    - Provides an error object in case of a submission error.
-   - Contains error details if `isSubmitionError` is `true`.
+   - Contains error details if `isSubmissionError` is `true`.
 
 5. **`hasError` (boolean):**
    - Determines whether the form currently has any errors.
@@ -29,6 +29,6 @@ When working with forms using `useForm`, you can access various states to handle
    - Determines whether the form has any changes in it's values.
    - `true` if there are changes in the form, `false` if it's change-free.
 
-7. **`isSubmitionSuccess` (boolean):**
+7. **`isSubmissionSuccess` (boolean):**
    - Indicates whether a submission was successful.
    - `true` if there is a submission success, `false` otherwise.

@@ -260,11 +260,11 @@ function useForm({
         setSavedValues(values);
 
         // form submission success
-        setFormState(prev => ({ ...prev, isSubmitionSuccess: true, isSubmitionError: false, submitionError: null }));
+        setFormState(prev => ({ ...prev, isSubmissionSuccess: true, isSubmissionError: false, submissionError: null }));
       }
     } catch (error: any) {
-      // set submition status
-      setFormState(prev => ({ ...prev, isSubmitionError: true, isSubmitionSuccess: false, submitionError: error }));
+      // set submission status
+      setFormState(prev => ({ ...prev, isSubmissionError: true, isSubmissionSuccess: false, submissionError: error }));
       throw new Error(`Error While Submiting Form. ${error}`);
     } finally {
       // set submitting status

@@ -5,10 +5,10 @@ import { ObjectSchema, Schema } from 'yup';
 export type formStateType = {
   isPreFillingForm: boolean;
   isSubmittingForm: boolean;
-  isSubmitionError: boolean;
-  isSubmitionSuccess: boolean;
+  isSubmissionError: boolean;
+  isSubmissionSuccess: boolean;
   hasError: boolean;
-  submitionError: any;
+  submissionError: any;
   hasChanges: boolean;
 };
 export interface ISandBoxObject {

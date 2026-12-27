@@ -55,9 +55,9 @@ const leavingIsBlocked = () => !window.dispatchEvent(new window.Event('beforeunl
 test('a failed save is reported as a failure, also when submitHandler is not an async function', async () => {
   const t = await mount({ submitHandler: () => failLater() });
   await t.submit();
-  assert.equal(t.form.formState.isSubmitionSuccess, false);
-  assert.equal(t.form.formState.isSubmitionError, true);
-  assert.equal(t.form.formState.submitionError.message, '500');
+  assert.equal(t.form.formState.isSubmissionSuccess, false);
+  assert.equal(t.form.formState.isSubmissionError, true);
+  assert.equal(t.form.formState.submissionError.message, '500');
 });
 
 test('onSubmitHandler still rejects for callers that await it', async () => {
@@ -239,7 +239,7 @@ test('resetForm works more than once in a provider and clears the submit state',
   act(() => t.form.resetForm());
   act(() => t.form.resetForm());
   assert.equal(t.form.values.name, '');
-  assert.equal(t.form.formState.isSubmitionSuccess, false);
+  assert.equal(t.form.formState.isSubmissionSuccess, false);
   assert.equal(t.ctx.values.name, '');
 });
 
