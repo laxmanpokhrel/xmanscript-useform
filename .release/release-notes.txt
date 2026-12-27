@@ -1,2 +1,16 @@
-# Changes
-- oprional event in onSubmitHandler
+# Breaking changes
+- Install react and yup in your app, they are now peer dependencies only.
+- Nested Yup errors are nested: errors.address.city instead of errors['address.city'].
+- differencePacket contains a changed list or date whole.
+- Checkboxes give true or false instead of "on".
+- The leave-page warning is off unless settings.preventUnload is true. The unused top-level preventUnload option is removed from the types.
+- Renamed in formState: isSubmitionError is now isSubmissionError, isSubmitionSuccess is now isSubmissionSuccess, submitionError is now submissionError.
+- hasError starts as false.
+- A failed save no longer causes an uncaught error. It is in formState, and onSubmitHandler() still rejects.
+- resetForm() goes back to the prefilled values if the form was prefilled, and clears the submit state.
+- Values and errors in the context are replaced, not merged.
+# Fixes
+- The package loads in Node, webpack and esbuild.
+- A failed save is never reported as a success.
+- preFill, persistValues, setEnable, SCROLL_DELAY, parcel on FormProvider and scrolling to the first error work as documented.
+- Async Yup rules work, late validation answers are ignored, and a double submit saves once.

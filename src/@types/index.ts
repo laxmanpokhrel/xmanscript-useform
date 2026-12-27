@@ -5,10 +5,10 @@ import { ObjectSchema, Schema } from 'yup';
 export type formStateType = {
   isPreFillingForm: boolean;
   isSubmittingForm: boolean;
-  isSubmitionError: boolean;
-  isSubmitionSuccess: boolean;
+  isSubmissionError: boolean;
+  isSubmissionSuccess: boolean;
   hasError: boolean;
-  submitionError: any;
+  submissionError: any;
   hasChanges: boolean;
 };
 export interface ISandBoxObject {
@@ -82,7 +82,7 @@ export type SettingsType = {
 
 export type ContextValueType = {
   formContextData: Record<string, formContextStateType>;
-  initializeFormToContext: (formName: string) => void;
+  registerForm: (formName: string) => () => void;
   updateFormState: ({ formName, update }: UpdateFormStateProps) => void;
   updateFormValues: ({ formName, update }: UpdateFormDataProps) => void;
   updateFormErrors: ({ formName, update }: UpdateFormErrorsProps) => void;
@@ -100,7 +100,6 @@ export type SubmitHandlerInputProps = {
   differencePacket: Record<string, any>;
   initialPacket: Record<string, any>;
 };
-export type AsyncFunction = (values: Record<string, any>) => Promise<void>;
 export type SyncSubmitHandlerFunction = (props: SubmitHandlerInputProps, sandBoxObject: ISandBoxObject) => void;
 export type AsyncSubmitHandlerFunction = (
   props: SubmitHandlerInputProps,
@@ -110,18 +109,6 @@ export type SyncPrefillerFunction = () => Record<string, any>;
 export type AsyncPrefillerFunction = () => Promise<Record<string, any>>;
 
 export type FormProviderPropsType = { children?: React.ReactNode; settings?: SettingsType };
-
-export interface IRegisterProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'onFocus' | 'onAbort'> {
-  value: any;
-  onFocus: (e?: any) => void;
-  onChange: (e: any) => void;
-  touched: boolean;
-  error: string;
-  pretoucherror: any;
-  controlleddisabled: boolean | undefined;
-  uniquename: string;
-}
 
 export interface IOnChangeInterceptorInput {
   values: Record<string, any>;
@@ -146,14 +133,25 @@ type ControlFillerType = {
 };
 
 type PrefillType = {
-  formPreFiller: FillerObjectType;
-  controlFiller: Record<string, ControlFillerType>;
+  formPreFiller?: FillerObjectType;
+  controlFiller?: Record<string, ControlFillerType>;
 };
+
+type YupValidatorType = (
+  validationSchema: Schema<any, any, any, ''>,
+  values: Record<string, any>
+) => Promise<Record<string, any>>;
+
+// returns the error object, or a promise of it
+type ValidatorFunction = (
+  values: Record<string, any>,
+  yupValidator: YupValidatorType
+) => Record<string, any> | Promise<Record<string, any>>;
 
 export interface IUseFormInputProps {
   formName: string;
   initialValues: Record<string, any>;
-  validationSchema?: ObjectSchema<any> | Schema<any> | ((values: Record<string, unknown>) => Record<string, any>);
+  validationSchema?: ObjectSchema<any> | Schema<any> | ValidatorFunction;
   onChangeInterceptor?: (props: IOnChangeInterceptorInput, sandBoxObject: ISandBoxObject) => Record<string, any>;
   onSubmitDataInterceptor?: (data: Record<string, any>, sandBoxObject: ISandBoxObject) => Record<string, any>;
   isNestedForm?: boolean;
@@ -165,20 +163,9 @@ export interface IUseFormInputProps {
   preFill?: PrefillType;
   parcel?: any | null;
   persistValues?: boolean;
-  preventUnload?: boolean;
-  // preFillerFn?: SyncPrefillerFunction | AsyncPrefillerFunction;
-  // controlFillers?: Record<string, (() => Promise<any>) | (() => any)>;
 }
 
-type YupValidatorType = (
-  validationSchema: Schema<any, any, any, ''>,
-  values: Record<string, any>
-) => Promise<Record<string, any>>;
-
 export type ValidateFormValuesProps = {
-  validationSchema:
-    | Schema<any>
-    | ((props: Record<string, unknown>) => Record<string, any>) // syncronous will return error object
-    | ((props: Record<string, unknown>, yupValidator?: YupValidatorType) => Promise<Record<string, any>>); // asyncronous will receive promise with error object
+  validationSchema: Schema<any> | ValidatorFunction;
   values: Record<string, any>;
 };

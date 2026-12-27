@@ -4,20 +4,12 @@ import { formContextStateType, formStateType } from '../@types';
 export const defaultFormState: formStateType = {
   isPreFillingForm: false,
   isSubmittingForm: false,
-  isSubmitionError: false,
-  isSubmitionSuccess: false,
-  hasError: true,
-  submitionError: null,
+  isSubmissionError: false,
+  isSubmissionSuccess: false,
+  hasError: false,
+  submissionError: null,
   hasChanges: false,
 };
 
 // current state of the form
 export const fromContextInitialState: Record<string, formContextStateType> = {};
-
-// initial state of every form
-export const singleFormInitialState: formContextStateType = {
-  state: defaultFormState,
-  values: {},
-  errors: {},
-  touchedErrors: {},
-};

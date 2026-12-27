@@ -63,7 +63,7 @@ import { useForm } from "@xmanscript/useform";
 const { register } = useForm({
     formName: 'user_detail_form',
     initialValues:{ fullName: 'Harka Bahadur', gender: 'male' },
-    validationSchema: /* async */(values, /* yupvalidator */) => { // yupvalidator is also passed as second paramter if it is a asyncronous function
+    validationSchema: /* async */(values, /* yupValidator */) => { // yupValidator(schema, values) returns a promise of the error object
       const error: Record<string, any> = {};
       if (!values.fullName) error.fullName = 'Full Name is Required';
       if (!values.gender) error.gender = 'Gender is Required';
@@ -88,13 +88,13 @@ const { register } = useForm({
     },
     submitHandler:(packet,sandBoxObject)=>{
       const { initialPacket, currentPacket, differencePacket } = packet;
-      // handle form submition here
+      // handle form submission here
     }
   });
   ```
 * `initialPacket` gives the initial value of the form
 * `currentPacket` gives the current values in the form    
-* `differencePacket` gives the difference in initial and current packet (values) of the form. (_can be useful while patching data_)
+* `differencePacket` gives the difference in initial and current packet (values) of the form. Objects contain only the changed keys, changed lists and dates are given whole. (_can be useful while patching data_)
 * `sandBoxObject` provide all the internam form methods to provide full control to the developers, the `parcel` object that we pass inside useForm will also be inside `sandBoxObject`. 
 * just like `submitHandler` received the `sandBoxObject` other functions like `onSubmitDataInterceptor`, `setCustomValue` in `register` and `onChangeInterceptor` also receive `sandBoxObject` as second parameter.
 
@@ -163,7 +163,7 @@ const { register } = useForm({
 * `preFill` is used to fill the form and individual contols with initial values. Here `gender` control has to be filled with the list of genders fetched from the server and the overall form with as well.
 * using both `preFill` ie; `formPreFiller` and `controlFiller` might look confusing because the controls can be filled by the `formPreFiller` as well. But `controlFiller` are provided to fulfill some special cases of only filling some controls. Controls filled by `formPreFiller` will be overridden by `controlFiller`.
 
-Well, we can fetch externally and fill it in. But if we passed it in `preFill` it will be easy to handle state of the form. We can track if the form is prefilling the controls by loking into `formState`, which has `isPrefillingForm` attrubute. 
+Well, we can fetch externally and fill it in. But if we passed it in `preFill` it will be easy to handle state of the form. We can track if the form is prefilling the controls by loking into `formState`, which has `isPreFillingForm` attrubute. 
 ##### Learn more about `formState` [here](./formstate.md).
 
 The `preFill` attribute simplifies the process of initializing your form and form controls with data. It offers flexibility and control, allowing you to customize your form's initial state effortlessly. 
@@ -193,7 +193,7 @@ By default form is validated when the value changes and before submiting form. W
     - **Description**: If set to `true`, this attribute indicates that it is a nested form and will not execute the submit handler.
 
 11. `parcel`:
-    - **Description**: This attribute allows you to pass an object into every function that's passed into `useForm`.
+    - **Description**: This attribute allows you to pass an object into every function that receives `sandBoxObject`.
     ```ts
         const { register } = useForm({
         formName: 'user_detail_form',
@@ -208,7 +208,7 @@ By default form is validated when the value changes and before submiting form. W
         submitHandler:(packet,sandBoxObject)=>{
           const { initialPacket, currentPacket, differencePacket }=packet;
           const { parcel }=sandBoxObject;
-          // handle form submition here
+          // handle form submission here
         }
       });
     ```
@@ -216,7 +216,7 @@ By default form is validated when the value changes and before submiting form. W
 * Every function that receives `sandBoxObject` will receive the `parcel` object.
 
 12. `settings`:
-    - **Description**: This object accepts settings related to `DEBOUNCE_TIME`, `SCROLL_DELAY`, `parcel`, `preventUnload`. `DEBOUNCE_TIME` determines the debounce time for form validation. The default value is 300 milliseconds. `SCROLL_DELAY` determines the delay in scroll to error control. `parcel` is the object that you want to pass in to every form inside that form context. And `preventUnload` is a `boolean` value which if set to `true` indicates that the form will not allow to reload the page if it has changes in it's values or it has unsaved changes.
+    - **Description**: This object accepts settings related to `DEBOUNCE_TIME`, `SCROLL_DELAY`, `parcel`, `preventUnload`. `DEBOUNCE_TIME` determines the debounce time for form validation. The default value is 300 milliseconds. `SCROLL_DELAY` determines the delay in scroll to error control. `parcel` is the object that you want to pass in to every form inside that form context. And `preventUnload` is a `boolean` value which if set to `true` indicates that the browser asks before the page is left or reloaded while the form has unsaved changes. It is off by default.
 
 
 The `useForm` function also provides the following output attributes:
@@ -239,10 +239,10 @@ The `useForm` function also provides the following output attributes:
   - *Description*: A function used to hook the controls to the form.
 
 - **`onSubmitHandler`**:
-  - *Description*: Listens to the submit action of the form. It can also be called directly without passing any arguments.
+  - *Description*: Listens to the submit action of the form. It can also be called directly without passing any arguments. It returns a promise that rejects if `submitHandler` fails.
 
 - **`resetForm`**: 
-  - *Description*: Resets form.
+  - *Description*: Resets the form to `initialValues`, or to the prefilled values if the form was prefilled.
 
 
 These attributes and options provide flexibility and control over form initialization, validation, and handling within your application.

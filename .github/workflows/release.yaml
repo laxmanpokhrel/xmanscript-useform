@@ -10,7 +10,10 @@ permissions:
   contents: write
 jobs:
   release:
-    permissions: write-all
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write # npm trusted publishing, so no npm token is needed
     runs-on: ubuntu-latest
 
     steps:
@@ -25,7 +28,7 @@ jobs:
       - name: Setup node version
         uses: actions/setup-node@v4
         with:
-          node-version: '*'
+          node-version: '24' # trusted publishing needs npm 11.5.1 or later
           registry-url: 'https://registry.npmjs.org'
 
       - name: Read release props
@@ -54,9 +57,12 @@ jobs:
           path: get-release-props-logs.log
 
       - name: Debug variables
+        env:
+          # through env, so that quotes and backticks in the notes are not run by the shell
+          RELEASE_NOTES: ${{ steps.read-release-props.outputs.release-notes }}
         run: |
           echo "tag=${{steps.read-release-props.outputs.tag}}"
-          echo "release-notes=${{steps.read-release-props.outputs.release-notes}}"
+          echo "release-notes=$RELEASE_NOTES"
           echo "package-version: ${{steps.read-release-props.outputs.package-version}}"
           echo "release-type: ${{steps.read-release-props.outputs.release-type}}"
           echo "final-release-version: ${{steps.read-release-props.outputs.final-release-version}}"
@@ -88,12 +94,12 @@ jobs:
       - name: Install package
         run: yarn install
 
-      - name: Build package
-        run: yarn build
+      - name: Lint, build and test package
+        run: |
+          yarn lint
+          yarn test
 
       - name: Publish package
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm pkg fix
           npm publish
@@ -107,7 +113,7 @@ jobs:
           gh release create "$tag" \
             --repo="$GITHUB_REPOSITORY" \
             --title="$title" \
-            --notes="${{ steps.read-release-props.outputs.release-notes }}" \
+            --notes-file=.release/release-notes.txt \
             ${{steps.read-release-props.outputs.release-type}}
 
       - name: Push and raise a PR

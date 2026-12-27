@@ -7,7 +7,7 @@ When working with forms using `useForm`, you can access various states to handle
 1. **`isPreFillingForm` (boolean):**
    - Indicates whether the form is in the process of prefilling.
    - `true` if prefilling is in progress, `false` otherwise.
-   - Pre-filling involves executing functions provided in the `prefill` object.
+   - Pre-filling involves executing functions provided in the `preFill` object.
 
 2. **`isSubmittingForm` (boolean):**
    - Signals whether the form is currently being submitted.
