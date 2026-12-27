@@ -12,7 +12,7 @@ The generic implementation if the `register` method look like this:
         if (value === 'kaaji shayab') return 'He is the DON! 😎 ';
         return value;
     },
-    setEnable:(bindValue, bindValues)=>{
+    setEnable: ({ bindValue, values }) => {
         // apply control enabling and disabling logic here 
         // should return `boolean` value 
         return true;
@@ -28,7 +28,7 @@ When designing a custom form control that integrates with the `@xmanscript/useFo
 
 1. **First Parameter (`string`)**:
    - `fullName` in above example is the name of the control, used to register it with the `useForm` hook.
-   - The value of this control will be saved in the corresponding key within the `bindValues` object.
+   - The value of this control will be saved in the corresponding key within the `values` object.
 
 2. **Second Parameter (Object with Two Functions)**:
     1. `setCustomValue`:
@@ -37,9 +37,10 @@ When designing a custom form control that integrates with the `@xmanscript/useFo
 
     2. `setEnable`:
        - This function provides a way to implement control enabling and disabling logic based on its value changes.
-       - It receives:
-         - `bindValue`: The current value of the control.
-         - `bindValues`: The values of all controls in the form, useful for enabling or disabling controls based on others.
+       - It receives one object with:
+         - `bindValue`: The new value of the control.
+         - `values`: The values of all controls in the form before this change, useful for enabling or disabling controls based on others.
+       - It can also be a `boolean`. `setEnable: false` disables the control from the start.
 
 
 ## Output Attributes Provided by the `register` Method

@@ -6,18 +6,10 @@ export const defaultFormState: formStateType = {
   isSubmittingForm: false,
   isSubmitionError: false,
   isSubmitionSuccess: false,
-  hasError: true,
+  hasError: false,
   submitionError: null,
   hasChanges: false,
 };
 
 // current state of the form
 export const fromContextInitialState: Record<string, formContextStateType> = {};
-
-// initial state of every form
-export const singleFormInitialState: formContextStateType = {
-  state: defaultFormState,
-  values: {},
-  errors: {},
-  touchedErrors: {},
-};

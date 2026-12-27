@@ -7,19 +7,19 @@ When working with forms using `useForm`, you can access various states to handle
 1. **`isPreFillingForm` (boolean):**
    - Indicates whether the form is in the process of prefilling.
    - `true` if prefilling is in progress, `false` otherwise.
-   - Pre-filling involves executing functions provided in the `prefill` object.
+   - Pre-filling involves executing functions provided in the `preFill` object.
 
 2. **`isSubmittingForm` (boolean):**
    - Signals whether the form is currently being submitted.
    - `true` during form submission, `false` otherwise.
 
-3. **`isSubmissionError` (boolean):**
+3. **`isSubmitionError` (boolean):**
    - Indicates whether a submission error has occurred in the form.
    - `true` if there is a submission error, `false` otherwise.
 
-4. **`submissionError` (error object):**
+4. **`submitionError` (error object):**
    - Provides an error object in case of a submission error.
-   - Contains error details if `isSubmissionError` is `true`.
+   - Contains error details if `isSubmitionError` is `true`.
 
 5. **`hasError` (boolean):**
    - Determines whether the form currently has any errors.
@@ -29,6 +29,6 @@ When working with forms using `useForm`, you can access various states to handle
    - Determines whether the form has any changes in it's values.
    - `true` if there are changes in the form, `false` if it's change-free.
 
-7. **`isSubmissionSuccess` (boolean):**
+7. **`isSubmitionSuccess` (boolean):**
    - Indicates whether a submission was successful.
    - `true` if there is a submission success, `false` otherwise.

@@ -1,13 +1,13 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable no-unused-vars */
 import * as React from 'react';
-import { Schema } from 'yup';
 import validateFormValues from '../utils/validateFormValues';
+import { ValidateFormValuesProps } from '../@types';
 
 interface IUseDebouncedValidationProps {
   callback: (errorObject: Record<string, any>) => void;
   dependencies: any[];
-  validationSchema?: Schema<any> | ((values: Record<string, unknown>) => Record<string, any>);
+  validationSchema?: ValidateFormValuesProps['validationSchema'];
   values: Record<string, any>;
   debounceTime: number;
   validateOnSubmit: boolean;
@@ -25,6 +25,8 @@ export default function useDebouncedValidation({
     // do not validate if validateOnSubmit is `true`
     if (validateOnSubmit) return;
 
+    // an answer for older values can arrive after the answer for the current ones
+    let isOutdated = false;
     const timerInstance = setTimeout(async () => {
       if (validationSchema) {
         const errorObject: Record<string, any> = await validateFormValues({
@@ -33,11 +35,14 @@ export default function useDebouncedValidation({
         });
 
         // call the callback function
-        callback(errorObject);
+        if (!isOutdated) callback(errorObject);
       }
     }, debounceTime);
 
     // eslint-disable-next-line consistent-return
-    return () => clearTimeout(timerInstance);
+    return () => {
+      isOutdated = true;
+      clearTimeout(timerInstance);
+    };
   }, [...dependencies]);
 }

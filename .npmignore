@@ -12,6 +12,7 @@ node_modules/
 .vscodes
 .release
 scripts
+test
 
 .eslintignore
 .eslintrc.cjs

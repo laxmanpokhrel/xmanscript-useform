@@ -8,28 +8,29 @@ import {
   UpdateFormSandBoxObjectProps,
   UpdateFormStateProps,
 } from '../@types';
-import { fromContextInitialState, singleFormInitialState } from '../constants';
-
-let metaData: Record<string, any> = {};
-// `Map` to keep track of form names.
-// Note: It could have been a simple array of string with form names in it, but we might need to add additional informations of the form in future so used `Map`
-const formNameCache: Map<string, any> = new Map();
+import { fromContextInitialState } from '../constants';
 
 const FormProvider = (formProviderProps?: FormProviderPropsType) => {
   const [formState, setFormState] = React.useState(fromContextInitialState);
+  // for the internal use of context only
+  const metaData = React.useRef<Record<string, any>>({}).current;
+  const mountedForms = React.useRef(new Set<string>()).current;
 
-  // this variable is for the internal use of context only
   // function to set the meta data
   function setMetaData(key: string, value: Record<string, any>) {
-    metaData = { ...metaData, [key]: { ...metaData[key], ...value } };
+    metaData[key] = { ...metaData[key], ...value };
   }
 
-  // function to initialize form to context
-  function initializeFormToContext(formName: string) {
-    // check if the form name already exists
-    if (formNameCache.get(formName)) throw new Error('Dublicate form name. Please add a unique form name.');
-    else formNameCache.set(formName, {});
-    setFormState(prev => ({ ...prev, [formName]: singleFormInitialState }));
+  // function to keep track of the mounted forms, returns a function to call when the form unmounts
+  function registerForm(formName: string) {
+    if (mountedForms.has(formName)) {
+      // eslint-disable-next-line no-console
+      console.error(`Duplicate form name "${formName}". Forms with the same name overwrite each other in the context.`);
+    }
+    mountedForms.add(formName);
+    return () => {
+      mountedForms.delete(formName);
+    };
   }
 
   // function to handle update of the form states
@@ -44,7 +45,7 @@ const FormProvider = (formProviderProps?: FormProviderPropsType) => {
   function updateFormErrors({ formName, update }: UpdateFormStateProps) {
     setFormState(prev => ({
       ...prev,
-      [formName]: { ...prev[formName], errors: { ...prev[formName]?.errors, ...update } },
+      [formName]: { ...prev[formName], errors: update },
     }));
   }
 
@@ -52,7 +53,7 @@ const FormProvider = (formProviderProps?: FormProviderPropsType) => {
   function updateFormTouchedErrors({ formName, update }: UpdateFormStateProps) {
     setFormState(prev => ({
       ...prev,
-      [formName]: { ...prev[formName], touchedErrors: { ...prev[formName]?.touchedErrors, ...update } },
+      [formName]: { ...prev[formName], touchedErrors: update },
     }));
   }
 
@@ -60,7 +61,7 @@ const FormProvider = (formProviderProps?: FormProviderPropsType) => {
   function updateFormValues({ formName, update }: UpdateFormDataProps) {
     setFormState(prev => ({
       ...prev,
-      [formName]: { ...prev[formName], values: { ...prev[formName]?.values, ...update } },
+      [formName]: { ...prev[formName], values: update },
     }));
   }
 
@@ -76,7 +77,7 @@ const FormProvider = (formProviderProps?: FormProviderPropsType) => {
   const contextValue: ContextValueType = React.useMemo(() => {
     return {
       formContextData: formState,
-      initializeFormToContext,
+      registerForm,
       updateFormState,
       updateFormValues,
       updateFormErrors,

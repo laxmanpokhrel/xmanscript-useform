@@ -1,6 +1,6 @@
 # `sandBoxObject` Documentation
 
-The `sandBoxObject` is a crucial element of the form hook that empowers users to have fine-grained control over the behavior and internal state of a form. It is provided to every function passed into the `useForm` hook, primarily as the second parameter. This object encapsulates a variety of attributes and functions that facilitate the management of form data, errors, touched fields, control enablement, form state, control filling, and custom scenarios using a special parcel object.
+The `sandBoxObject` is a crucial element of the form hook that empowers users to have fine-grained control over the behavior and internal state of a form. It is provided as the second parameter to `submitHandler`, `onSubmitDataInterceptor`, `onChangeInterceptor` and `setCustomValue`. Validation and `preFill` functions do not receive it. This object encapsulates a variety of attributes and functions that facilitate the management of form data, errors, touched fields, control enablement, form state, control filling, and custom scenarios using a special parcel object.
 
 ## Attributes and Functions
 
@@ -42,7 +42,7 @@ The `sandBoxObject` is a crucial element of the form hook that empowers users to
 ### 8. `resetForm`
 
 - **Type**: `() => void`
-- **Description**: This function enables you to reset the entire form, restoring it to its initial state. This is handy for allowing users to start over or clear their inputs.
+- **Description**: This function enables you to reset the entire form, restoring it to `initialValues`, or to the prefilled values if the form was prefilled. This is handy for allowing users to start over or clear their inputs.
 
 ### 9. `parcel`
 

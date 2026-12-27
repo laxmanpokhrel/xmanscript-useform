@@ -14,7 +14,7 @@ In this scenario, you'll create a `CustomFormControl` by wrapping a native HTML 
 
 **Example: Customizing a Textarea Component**
 
-Let's take a `Textarea` component from [shadecn/ui](https://ui.shadcn.com/docs/components/textarea) and modify it according to our needs. This component uses a native HTML form element (`<textarea>`). When you register this input field using the `register` method, you don't need to configure anything for it to work seamlessly with `useForm`.
+Let's take a `Textarea` component from [shadecn/ui](https://ui.shadcn.com/docs/components/textarea) and modify it according to our needs. This component uses a native HTML form element (`<textarea>`). Pass it the parts of the `register` output that a native element understands.
 
 ```ts
 import React from 'react';
@@ -39,10 +39,12 @@ Textarea.displayName = 'Textarea';
 export default Textarea;
 ```
 
-This component uses nativr HTML form element ie: `input`. In this case if you register this input field with `register` method you don't need to congigure anything for it to sync in with `useForm` features.
+This component passes its props to a native `<textarea>`, and React warns about props that a native element does not know, such as `haserror` or `onTouchHandler`. So pick the ones it needs:
 
-```ts
-    <Textarea {...register('<<controlName>>')} />
+```tsx
+    const { id, value, onChange, onTouchHandler, enable } = register('<<controlName>>');
+
+    <Textarea id={id} value={value} onChange={onChange} onBlur={onTouchHandler} disabled={!enable} />
 ```
 And you are good to go.
 

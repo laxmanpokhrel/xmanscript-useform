@@ -13,28 +13,28 @@ Another important feature of this hook is its ability to provide a context for t
 Installation guide for **@xmanscript/useform**, a versatile npm package that provides various utilities for your JavaScript projects.
 
 ## Installation
-You can install **@xmanscript/form** using one of the following package managers: npm, yarn, or pnpm.
+You can install **@xmanscript/useform** using one of the following package managers: npm, yarn, or pnpm.
 
 ### npm
 
 To install **@xmanscript/useform** using npm, open your terminal and run the following command:
 
 ```shell
-npm install @xmanscript/useform
+npm install @xmanscript/useform yup
 ```
 ### yarn
 
 To install **@xmanscript/useform** using npm, open your terminal and run the following command:
 
 ```shell
-yarn add @xmanscript/useform
+yarn add @xmanscript/useform yup
 ```
 ### pnpm
 
 To install **@xmanscript/useform** using npm, open your terminal and run the following command:
 
 ```shell
-pnpm add @xmanscript/useform
+pnpm add @xmanscript/useform yup
 ```
 
 
@@ -55,13 +55,13 @@ pnpm add @xmanscript/useform
 
 - **Prefilling**: Easily prefill the entire form or individual controls with separate functions.
 
-- **Form State Management**: Access and monitor various form states, including isSubmitting, hasError, submissionError, isPrefillingForm, and more.
+- **Form State Management**: Access and monitor various form states, including isSubmittingForm, hasError, submitionError, isPreFillingForm, and more.
 
 - **Validation Logic**: Validation logic is handled by default, preventing submission in case of validation errors.
 
 - **Error Generation**: Errors can be generated during value changes or when submitting the form.
 
-- **Parcel Object**: Pass a parcel object to each function as a parameter.
+- **Parcel Object**: Pass a parcel object to the submit handler, the interceptors and `setCustomValue`.
 
 - **Debounced Validation**: Validation is debounced by default, but you can configure it to run only upon form submission.
 

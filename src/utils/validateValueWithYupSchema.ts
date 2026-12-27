@@ -1,6 +1,18 @@
-import convertNestedKeysToObject from '@xmanscript/utils/convertNestedKeysToObject';
 import { Schema } from 'yup';
 import { IYupError } from '../@types';
+
+// Puts the message where the value lives: `items[0].name` becomes `{ items: [{ name: message }] }`
+function setNestedError(errorObject: Record<string, any>, path: string, message: string) {
+  // yup writes keys that contain a dot as `["a.b"]`
+  const keys = (path.match(/"[^"]+"|[^.[\]"]+/g) || []).map(key => key.replace(/"/g, ''));
+  const lastKey = keys.pop() ?? '';
+  let node = errorObject;
+  keys.forEach((key, i) => {
+    if (typeof node[key] !== 'object') node[key] = /^\d+$/.test(keys[i + 1] ?? lastKey) ? [] : {};
+    node = node[key];
+  });
+  node[lastKey] = message;
+}
 
 // Function to validate values with a Yup validation schema
 async function validateValueWithYupSchema(
@@ -10,26 +22,17 @@ async function validateValueWithYupSchema(
   try {
     // Validate the provided values against the Yup validation schema,
     // allowing multiple validation errors (abortEarly: false)
-    if (typeof values === 'object' && validationSchema)
-      await validationSchema.validateSync(values, { abortEarly: false });
+    if (typeof values === 'object' && validationSchema) await validationSchema.validate(values, { abortEarly: false });
 
     // If validation succeeds, return an empty object (no errors)
     return {};
   } catch (err: any) {
-    const tempError: Record<string, any> = {};
-    // Check if there are multiple validation errors
-    if (Array.isArray(err.inner)) {
-      err.inner.forEach(({ path, message }: IYupError) => {
-        // Store each error message in the tempError object, using the field path as the key
-        tempError[path] = message;
-      });
-    } else {
-      // If there is a generic validation error, set a default error message
-      tempError.error = 'Error Validating form.';
-    }
-    // Convert nested keys in the error object to a flat structure
-    const convertedErrorObject: Record<string, any> = convertNestedKeysToObject(tempError);
-    return convertedErrorObject;
+    // If it is not a validation error, set a default error message
+    if (!Array.isArray(err.inner)) return { error: 'Error Validating form.' };
+
+    const errorObject: Record<string, any> = {};
+    err.inner.forEach(({ path, message }: IYupError) => setNestedError(errorObject, path || '', message));
+    return errorObject;
   }
 }
 

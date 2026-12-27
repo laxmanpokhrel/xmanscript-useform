@@ -60,7 +60,7 @@ Then, get the context data for a specific form by providing its name:
 * `state`:  The state of the form.
 * `errors`: The errors in the form.
 * `touchedErrors`: The errors of the touched controls in the form.
-* `values`: The errors of the touched controls in the form.
+* `values`: The current values of the form.
 * `sandBoxObject`: An object provided by the `useForm` hook that includes all the functions that the hook internally uses, including the `parcel` object.
 
 
