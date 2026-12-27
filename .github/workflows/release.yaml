@@ -13,6 +13,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      id-token: write # npm trusted publishing, so no npm token is needed
     runs-on: ubuntu-latest
 
     steps:
@@ -27,7 +28,7 @@ jobs:
       - name: Setup node version
         uses: actions/setup-node@v4
         with:
-          node-version: '*'
+          node-version: '24' # trusted publishing needs npm 11.5.1 or later
           registry-url: 'https://registry.npmjs.org'
 
       - name: Read release props
@@ -99,8 +100,6 @@ jobs:
           yarn test
 
       - name: Publish package
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm pkg fix
           npm publish
