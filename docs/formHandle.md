@@ -130,7 +130,7 @@ handle.describeControls();
 
 The value is always taken as a value. An object with a `target` key is not read as an event.
 
-`changeValues(update)` calls `changeValue` for each key of `update`, in the order of the keys. All the changes stay, also when they happen in one tick.
+`changeValues(update)` calls `changeValue` for each key of `update`, in the order of the keys. All the changes stay, also when they happen in one tick. The `setEnable` of a key gets the values with the keys before it.
 
 ```ts
 handle.changeValue('fullName', 'Sita Sharma');

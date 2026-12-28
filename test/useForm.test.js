@@ -621,6 +621,34 @@ test('changeValues applies the keys in their order and keeps them all, with and 
   }
 });
 
+test('setEnable gets the values with the earlier changes of the same tick, with and without onChangeInterceptor', async () => {
+  const outcomes = [];
+  const changes = [
+    (t, zip) => t.handle.changeValues({ city: 'Pokhara', zip: '33700' }),
+    (t, zip) => {
+      t.form.register('city').onChange('Pokhara');
+      t.form.register('zip', zip).onChange('33700');
+    },
+  ];
+  for (const change of changes) {
+    for (const onChangeInterceptor of [undefined, ({ values }) => values]) {
+      const seen = [];
+      const zip = {
+        setEnable: ({ values }) => {
+          seen.push(values);
+          return values.city === 'Pokhara';
+        },
+      };
+      const t = await mountControls({ initialValues: { city: '', zip: '' }, onChangeInterceptor }, { city: undefined, zip });
+      act(() => change(t, zip));
+      outcomes.push([seen, t.form.register('zip', zip).enable]);
+      await act(() => root.unmount());
+    }
+  }
+  const outcome = [[{ city: 'Pokhara', zip: '' }], true];
+  assert.deepEqual(outcomes, [outcome, outcome, outcome, outcome]);
+});
+
 test('a nested name changes, describes and focuses a part of its top-level control', async () => {
   const seen = [];
   const t = await mountControls(

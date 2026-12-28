@@ -340,7 +340,8 @@ function useForm({
   ) {
     const setEnable = registerParamProps?.setEnable;
     if (typeof setEnable === 'function') {
-      const isEnabled = setEnable({ bindValue, values: latestValues.current });
+      // with the earlier changes of this tick, which `latestValues` has only when `onChangeInterceptor` is set
+      const isEnabled = setEnable({ bindValue, values: handleValues.current });
       setControlEnable(prev => ({ ...prev, [controlName]: isEnabled }));
     }
 

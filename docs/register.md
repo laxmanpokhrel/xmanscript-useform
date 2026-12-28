@@ -39,7 +39,7 @@ When designing a custom form control that integrates with the `@xmanscript/useFo
        - This function provides a way to implement control enabling and disabling logic based on its value changes.
        - It receives one object with:
          - `bindValue`: The new value of the control.
-         - `values`: The values of all controls in the form before this change, useful for enabling or disabling controls based on others.
+         - `values`: The values of all controls in the form before this change, useful for enabling or disabling controls based on others. They include the changes made earlier in the same tick.
        - It can also be a `boolean`. `setEnable: false` disables the control from the start.
 
 
