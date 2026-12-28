@@ -62,6 +62,17 @@ Then, get the context data for a specific form by providing its name:
 * `touchedErrors`: The errors of the touched controls in the form.
 * `values`: The current values of the form.
 * `sandBoxObject`: An object provided by the `useForm` hook that includes all the functions that the hook internally uses, including the `parcel` object.
+* `handle`: The [form handle](./formHandle.md) of the form, to control it from outside its component.
+* `isMounted`: `true` from the mount of the form component to its unmount. The context keeps the other data of a form after it unmounts.
+
+To get the context data of every form of the provider, use the `useFormsContextData` hook. It returns an object with one entry for each form, keyed by the form name:
+
+```ts
+import { useFormsContextData } from '@xmanscript/useform';
+
+const forms = useFormsContextData();
+const mountedFormNames = Object.keys(forms).filter(formName => forms[formName].isMounted);
+```
 
 
 This documentation covers the usage of contextualized form data.

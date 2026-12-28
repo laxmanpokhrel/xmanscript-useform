@@ -4,6 +4,7 @@ import FormContext from './formContext';
 import {
   ContextValueType,
   FormProviderPropsType,
+  IFormHandle,
   UpdateFormDataProps,
   UpdateFormSandBoxObjectProps,
   UpdateFormStateProps,
@@ -22,14 +23,17 @@ const FormProvider = (formProviderProps?: FormProviderPropsType) => {
   }
 
   // function to keep track of the mounted forms, returns a function to call when the form unmounts
-  function registerForm(formName: string) {
+  function registerForm(formName: string, handle: IFormHandle) {
     if (mountedForms.has(formName)) {
       // eslint-disable-next-line no-console
       console.error(`Duplicate form name "${formName}". Forms with the same name overwrite each other in the context.`);
     }
     mountedForms.add(formName);
+    // in the state, so that the consumers of the context see a form mount and unmount
+    setFormState(prev => ({ ...prev, [formName]: { ...prev[formName], handle, isMounted: true } }));
     return () => {
       mountedForms.delete(formName);
+      setFormState(prev => ({ ...prev, [formName]: { ...prev[formName], isMounted: false } }));
     };
   }
 

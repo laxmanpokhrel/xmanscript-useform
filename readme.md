@@ -71,6 +71,8 @@ pnpm add @xmanscript/useform yup
 
 - **Prevent Unload**: Can prevent from exiting or reloading a form if it has changes or values are not saved.
 
+- **Form Handle**: Control a form from outside its component, for tests, wizards and assistants. The [form handle](./docs/formHandle.md) describes the controls, changes them through the same steps as a user's change, validates, submits and focuses a control.
+
 With `@xmanscript/useform`, handling forms in your React applications becomes more flexible and efficient.
 
 

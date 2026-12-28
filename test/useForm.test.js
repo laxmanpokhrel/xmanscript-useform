@@ -376,3 +376,517 @@ test('hasError starts false and the form logs nothing', async () => {
   assert.equal(t.form.formState.hasError, false);
   assert.deepEqual(consoleErrors, []);
 });
+
+// The form handle
+
+const { useFormsContextData, getControlId } = require('../lib');
+
+// Runs `fn` inside `act` and gives what it resolves with.
+async function run(fn) {
+  let result;
+  await act(async () => {
+    result = await fn();
+  });
+  return result;
+}
+
+// Like `mount`, with one control for each key of `t.registered` (control name: register options).
+// `t.states` is the formState of every render, `t.forms` is every form of the context.
+async function mountControls(options, registered = { name: undefined }, provider) {
+  const t = { registered, states: [], watchRenders: 0 };
+  const Form = props => {
+    t.form = useForm({ formName: 'form', initialValues: { name: '' }, ...props });
+    t.handle = t.form.handle;
+    t.states.push(t.form.formState);
+    return Object.entries(t.registered).map(([name, registerOptions]) =>
+      h('input', { key: name, id: t.form.register(name, registerOptions).id })
+    );
+  };
+  const Watch = () => {
+    t.forms = useFormsContextData();
+    t.watchRenders += 1;
+    return null;
+  };
+  root = createRoot(document.getElementById('root'));
+  t.show = next =>
+    act(() => root.render(provider ? h(FormProvider, { settings: provider }, next && h(Form, next), h(Watch)) : h(Form, next)));
+  await t.show(options);
+  return t;
+}
+
+test('describeControls reads the controls from a yup object schema', async () => {
+  const sizes = [
+    { label: 'Small', value: 's' },
+    { label: 'Large', value: 'l' },
+  ];
+  const t = await mount({
+    validationSchema: yup.object({
+      name: yup.string().required('Required').label('Full name').meta({ description: 'As in the passport' }),
+      age: yup.number(),
+      agree: yup.boolean().required(),
+      born: yup.date().nullable(),
+      plan: yup.string().oneOf(['free', 'paid']),
+      size: yup.mixed().oneOf(['s', 'l']).meta({ options: sizes }),
+      tags: yup.array(yup.object({ id: yup.number() })).required(),
+      address: yup.object({ city: yup.string().required(), geo: yup.object({ lat: yup.number() }) }),
+    }),
+  });
+  const controls = t.form.handle.describeControls();
+  assert.deepEqual(
+    controls.map(({ name, type, required }) => [name, type, required]),
+    [
+      ['name', 'string', true],
+      ['age', 'number', false],
+      ['agree', 'boolean', true],
+      ['born', 'date', false],
+      ['plan', 'string', false],
+      ['size', 'mixed', false],
+      ['tags', 'array', true],
+      ['address.city', 'string', true],
+      ['address.geo.lat', 'number', false],
+    ]
+  );
+  const [name, age, , , plan, size] = controls;
+  assert.deepEqual(name, {
+    name: 'name',
+    type: 'string',
+    required: true,
+    label: 'Full name',
+    description: 'As in the passport',
+    registered: true,
+    enabled: true,
+  });
+  assert.deepEqual(age, { name: 'age', type: 'number', required: false, registered: false, enabled: true });
+  assert.deepEqual(plan.options, [
+    { label: 'free', value: 'free' },
+    { label: 'paid', value: 'paid' },
+  ]);
+  assert.deepEqual(size.options, sizes);
+});
+
+test('describeControls resolves the conditions of a yup schema with the current values', async () => {
+  const t = await mount({
+    initialValues: { country: '', state: '' },
+    validationSchema: yup.object({
+      country: yup.string(),
+      state: yup.string().when('country', { is: 'US', then: schema => schema.required().oneOf(['CA', 'NY']) }),
+    }),
+  });
+  const state = () => t.form.handle.describeControls().find(control => control.name === 'state');
+  assert.deepEqual([state().required, state().options], [false, undefined]);
+  await t.change('country', 'US');
+  assert.deepEqual([state().required, state().options.map(option => option.value)], [true, ['CA', 'NY']]);
+});
+
+test('describeControls uses initialValues when validationSchema is a function or absent', async () => {
+  const initialValues = { name: '', age: 1, agree: false, born: new Date(0), tags: [], address: { city: '' }, nothing: null };
+  for (const validationSchema of [undefined, () => ({})]) {
+    const t = await mount({ initialValues, validationSchema });
+    assert.deepEqual(
+      t.form.handle.describeControls().map(({ name, type, required }) => [name, type, required]),
+      [
+        ['name', 'string', false],
+        ['age', 'number', false],
+        ['agree', 'boolean', false],
+        ['born', 'date', false],
+        ['tags', 'array', false],
+        ['address', 'object', false],
+        ['nothing', 'unknown', false],
+      ]
+    );
+    await act(() => root.unmount());
+  }
+});
+
+test('an entry of the controls input replaces the same fields of the derived description', async () => {
+  const options = [{ label: 'Free of charge', value: 'free' }];
+  const t = await mount({
+    initialValues: { name: '', plan: '', born: '' },
+    validationSchema: yup.object({ name: yup.string().required().label('Name'), plan: yup.string().oneOf(['free']) }),
+    controls: {
+      name: { label: 'Full name', description: 'As in the passport' },
+      plan: { options },
+      born: { type: 'date' },
+      note: { label: 'Note' },
+    },
+  });
+  assert.deepEqual(t.form.handle.describeControls(), [
+    {
+      name: 'name',
+      type: 'string',
+      required: true,
+      label: 'Full name',
+      description: 'As in the passport',
+      registered: true,
+      enabled: true,
+    },
+    { name: 'plan', type: 'string', required: false, options, registered: false, enabled: true },
+    { name: 'born', type: 'date', required: false, registered: false, enabled: true },
+    { name: 'note', type: 'unknown', required: false, label: 'Note', registered: false, enabled: true },
+  ]);
+});
+
+test('describeControls tells which controls are registered and enabled in the latest render', async () => {
+  const options = { initialValues: { name: '', city: '', zip: '' } };
+  const t = await mountControls(options, { name: undefined, city: { setEnable: false }, extra: undefined });
+  const flags = () =>
+    Object.fromEntries(t.handle.describeControls().map(control => [control.name, [control.registered, control.enabled]]));
+  assert.deepEqual(flags(), { name: [true, true], city: [true, false], zip: [false, true], extra: [true, true] });
+  t.registered = { name: { setEnable: ({ bindValue }) => bindValue !== 'off' } };
+  await t.show(options);
+  await act(() => t.handle.changeValue('name', 'off'));
+  assert.deepEqual(flags(), { name: [true, false], city: [false, true], zip: [false, true] });
+  assert.equal(t.form.register('name').enable, false);
+});
+
+test('changeValue runs the same steps in the same order as onChange', async () => {
+  const changes = [t => t.form.register('name', t.registered.name).onChange('x'), t => t.handle.changeValue('name', 'x')];
+  const outcomes = [];
+  for (const change of changes) {
+    const steps = [];
+    const t = await mountControls(
+      {
+        touchOnChange: true,
+        onChangeInterceptor: ({ values }) => {
+          steps.push('onChangeInterceptor');
+          return { ...values, seen: values.name };
+        },
+      },
+      {
+        name: {
+          setEnable: ({ bindValue }) => {
+            steps.push('setEnable');
+            return bindValue !== 'x';
+          },
+          setCustomValue: value => {
+            steps.push('setCustomValue');
+            return `${value}!`;
+          },
+        },
+      }
+    );
+    await act(() => change(t));
+    const { enable, touched } = t.form.register('name');
+    outcomes.push({ steps, values: t.form.values, enable, touched });
+    await act(() => root.unmount());
+  }
+  assert.deepEqual(outcomes[0], {
+    steps: ['setEnable', 'setCustomValue', 'onChangeInterceptor'],
+    values: { name: 'x!', seen: 'x!' },
+    enable: false,
+    touched: true,
+  });
+  assert.deepEqual(outcomes[1], outcomes[0]);
+});
+
+test('changeValue takes an object with a target key as a value, not as an event', async () => {
+  const t = await mount({});
+  const value = { target: { value: 'not this' } };
+  await act(() => t.form.handle.changeValue('name', value));
+  assert.equal(t.form.values.name, value);
+});
+
+test('changeValue changes a control that is not registered, without setEnable and setCustomValue', async () => {
+  const calls = [];
+  const registerOptions = {
+    setEnable: () => calls.push('setEnable') > 0,
+    setCustomValue: value => {
+      calls.push('setCustomValue');
+      return value;
+    },
+  };
+  const t = await mountControls({ touchOnChange: true }, { name: registerOptions });
+  t.registered = {};
+  await t.show({ touchOnChange: true });
+  await act(() => t.handle.changeValue('name', 'x'));
+  assert.deepEqual([calls, t.form.values, t.form.register('name').touched], [[], { name: 'x' }, true]);
+});
+
+test('changeValues applies the keys in their order and keeps them all, with and without onChangeInterceptor', async () => {
+  for (const onChangeInterceptor of [undefined, ({ values }) => values]) {
+    const order = [];
+    const record = name => ({
+      setCustomValue: value => {
+        order.push(name);
+        return value;
+      },
+    });
+    const t = await mountControls(
+      { initialValues: { city: '', zip: '' }, onChangeInterceptor },
+      { city: record('city'), zip: record('zip') }
+    );
+    act(() => t.handle.changeValues({ zip: '33700', city: 'Pokhara' }));
+    assert.deepEqual([t.form.values, order], [{ city: 'Pokhara', zip: '33700' }, ['zip', 'city']]);
+    await act(() => root.unmount());
+  }
+});
+
+test('a nested name changes, describes and focuses a part of its top-level control', async () => {
+  const seen = [];
+  const t = await mountControls(
+    {
+      initialValues: { address: { city: '', zip: '' }, items: [{ name: 'a' }, { name: 'b' }], 'a.b': '' },
+      validationSchema: yup.object({ address: yup.object({ city: yup.string().required(), zip: yup.string() }) }),
+    },
+    {
+      address: {
+        setEnable: ({ bindValue }) => bindValue.city !== 'off',
+        setCustomValue: value => {
+          seen.push(value);
+          return value;
+        },
+      },
+    }
+  );
+  const flags = () => t.handle.describeControls().map(control => [control.name, control.registered, control.enabled]);
+  assert.deepEqual(flags().slice(0, 2), [
+    ['address.city', true, true],
+    ['address.zip', true, true],
+  ]);
+  act(() => t.handle.changeValues({ 'address.city': 'off', 'address.zip': '33700', 'items[1].name': 'c', 'a.b': 'flat' }));
+  assert.deepEqual(t.form.values, {
+    address: { city: 'off', zip: '33700' },
+    items: [{ name: 'a' }, { name: 'c' }],
+    'a.b': 'flat',
+  });
+  assert.deepEqual(seen, [
+    { city: 'off', zip: '' },
+    { city: 'off', zip: '33700' },
+  ]);
+  assert.deepEqual(flags().slice(0, 2), [
+    ['address.city', true, false],
+    ['address.zip', true, false],
+  ]);
+  assert.equal(t.handle.focusControl('address.city'), true);
+  assert.equal(document.activeElement.id, '_form_form_field_address');
+});
+
+test('validate sets the errors, touches the controls that have one, scrolls to the first and resolves with the errors', async () => {
+  for (const scrollToErrorControl of [true, false]) {
+    const scrolled = [];
+    window.Element.prototype.scrollIntoView = function scrollIntoView() {
+      scrolled.push(this.id);
+    };
+    let saves = 0;
+    const t = await mount({
+      validationSchema: nameSchema,
+      validateOnSubmit: true,
+      scrollToErrorControl,
+      submitHandler: () => (saves += 1),
+    });
+    const errors = await run(() => t.form.handle.validate());
+    await wait();
+    const { touchederror, touched } = t.form.register('name');
+    assert.deepEqual([errors, t.form.errors, touchederror, touched], [{ name: 'Required' }, { name: 'Required' }, 'Required', true]);
+    assert.equal(t.form.formState.hasError, true);
+    assert.deepEqual(scrolled, scrollToErrorControl ? ['_form_form_field_name'] : []);
+    assert.equal(document.activeElement.id, scrollToErrorControl ? '_form_form_field_name' : '');
+    assert.equal(saves, 0);
+    await act(() => root.unmount());
+  }
+});
+
+test('validate resolves with an empty object for a valid form and for a form without validationSchema', async () => {
+  for (const validationSchema of [nameSchema, undefined]) {
+    const t = await mount({ initialValues: { name: 'Sita' }, validationSchema });
+    assert.deepEqual(await run(() => t.form.handle.validate()), {});
+    assert.deepEqual([t.form.errors, t.form.touchedErrors], [{}, {}]);
+    await act(() => root.unmount());
+  }
+});
+
+test('submit resolves with the errors of an invalid form and does not save', async () => {
+  let saves = 0;
+  const t = await mount({ validationSchema: nameSchema, validateOnSubmit: true, submitHandler: () => (saves += 1) });
+  assert.deepEqual(await run(() => t.form.handle.submit()), { status: 'invalid', errors: { name: 'Required' } });
+  assert.deepEqual([saves, t.form.touchedErrors], [0, { name: 'Required' }]);
+});
+
+test('submit resolves with submitted when submitHandler has finished, also for a form without submitHandler', async () => {
+  let saved = false;
+  let t = await mount({
+    initialValues: { name: 'Sita' },
+    validationSchema: nameSchema,
+    submitHandler: async () => {
+      await later();
+      saved = true;
+    },
+  });
+  assert.deepEqual(await run(async () => [await t.form.handle.submit(), saved]), [{ status: 'submitted' }, true]);
+  assert.equal(t.form.formState.isSubmissionSuccess, true);
+  await act(() => root.unmount());
+  t = await mount({});
+  assert.deepEqual(await run(() => t.form.handle.submit()), { status: 'submitted' });
+});
+
+test('submit resolves with the error of a failed save or validation, and validate rejects with it', async () => {
+  const error = new Error('500');
+  const failing = [{ submitHandler: () => Promise.reject(error) }, { validateOnSubmit: true, validationSchema: () => Promise.reject(error) }];
+  for (const options of failing) {
+    const t = await mount(options);
+    const result = await run(() => t.form.handle.submit());
+    assert.deepEqual([result.status, result.error === error], ['failed', true]);
+    assert.equal(t.form.formState.submissionError, error);
+    if (options.validationSchema) await assert.rejects(run(() => t.form.handle.validate()), rejection => rejection === error);
+    await act(() => root.unmount());
+  }
+});
+
+test('submit is skipped for a nested form and for a form that is submitting', async () => {
+  let saves = 0;
+  const submitHandler = async () => {
+    saves += 1;
+    await later();
+  };
+  let t = await mount({ isNestedForm: true, submitHandler });
+  assert.deepEqual(await run(() => t.form.handle.submit()), { status: 'skipped', reason: 'nested' });
+  await act(() => root.unmount());
+  t = await mount({ submitHandler });
+  const results = await run(() => Promise.all([t.form.handle.submit(), t.form.handle.submit()]));
+  assert.deepEqual(results, [{ status: 'submitted' }, { status: 'skipped', reason: 'submitting' }]);
+  assert.equal(saves, 1);
+});
+
+test('the handle reads a change of the same tick, and a save in that tick leaves nothing unsaved', async () => {
+  let packet;
+  const t = await mount({
+    settings: { preventUnload: true },
+    validationSchema: nameSchema,
+    scrollToErrorControl: false,
+    submitHandler: p => {
+      packet = p;
+    },
+  });
+  const [values, result] = await run(async () => {
+    t.form.handle.changeValue('name', 'Sita');
+    return [t.form.handle.getValues(), await t.form.handle.submit()];
+  });
+  assert.deepEqual([values, result, packet.currentPacket], [{ name: 'Sita' }, { status: 'submitted' }, { name: 'Sita' }]);
+  assert.deepEqual([t.form.values, t.form.formState.hasChanges, leavingIsBlocked()], [{ name: 'Sita' }, true, false]);
+  const errors = await run(async () => {
+    t.form.handle.changeValue('name', '');
+    return [await t.form.handle.validate(), t.form.handle.getErrors()];
+  });
+  assert.deepEqual(errors, [{ name: 'Required' }, { name: 'Required' }]);
+});
+
+test('focusControl scrolls to a control and focuses it, and gives false for a control that is not in the document', async () => {
+  const scrolled = [];
+  window.Element.prototype.scrollIntoView = function scrollIntoView(options) {
+    scrolled.push([this.id, options]);
+  };
+  const t = await mount({ initialValues: { name: '', city: '' } });
+  assert.equal(document.activeElement.id, '');
+  assert.equal(t.form.handle.focusControl('name'), true);
+  assert.deepEqual(scrolled, [['_form_form_field_name', { block: 'center' }]]);
+  assert.equal(document.activeElement.id, '_form_form_field_name');
+  assert.equal(t.form.handle.focusControl('city'), false);
+  assert.equal(scrolled.length, 1);
+});
+
+test('isReady is false from the mount to the end of the prefill, and never true before the prefill starts', async () => {
+  const t = await mountControls({ preFill: { formPreFiller: { enable: true, fn: () => later({ name: 'Sita' }) } } });
+  assert.equal(t.form.formState.isReady, false);
+  await wait(40);
+  assert.deepEqual([t.form.formState.isReady, t.form.values], [true, { name: 'Sita' }]);
+  const firstReady = t.states.findIndex(state => state.isReady);
+  const firstFilling = t.states.findIndex(state => state.isPreFillingForm);
+  assert.ok(firstFilling !== -1 && firstFilling < firstReady, 'ready after the prefill started');
+  assert.ok(!t.states.some(state => state.isReady && state.isPreFillingForm), 'never ready while prefilling');
+});
+
+test('isReady becomes true when the prefill fails', async () => {
+  const t = await mount({ preFill: { controlFiller: { name: { enable: true, fn: failLater } } } });
+  assert.equal(t.form.formState.isReady, false);
+  await wait(40);
+  assert.equal(t.form.formState.isReady, true);
+});
+
+test('isReady waits for the second prefill when StrictMode mounts the form twice', async () => {
+  let calls = 0;
+  let form;
+  const fn = () => later({ name: 'Sita' }, (calls += 1) === 1 ? 10 : 80);
+  const Form = () => {
+    form = useForm({ formName: 'form', initialValues: { name: '' }, preFill: { formPreFiller: { enable: true, fn } } });
+    return null;
+  };
+  root = createRoot(document.getElementById('root'));
+  await act(() => root.render(h(React.StrictMode, null, h(Form))));
+  await wait(40);
+  assert.deepEqual([calls, form.formState.isReady], [2, false]);
+  await wait(80);
+  assert.equal(form.formState.isReady, true);
+});
+
+test('isReady is true from the first render when no prefill runs', async () => {
+  const disabled = { formPreFiller: { enable: false, fn: () => ({}) }, controlFiller: { name: { enable: false, fn: () => 'x' } } };
+  for (const preFill of [undefined, disabled]) {
+    const t = await mountControls({ preFill });
+    assert.deepEqual([...new Set(t.states.map(state => state.isReady))], [true]);
+    await act(() => root.unmount());
+  }
+  // a persisted form that is already prefilled
+  const options = { persistValues: true, preFill: { formPreFiller: { enable: true, fn: () => later({ name: 'Sita' }) } } };
+  const t = await mountControls(options, undefined, {});
+  await wait(40);
+  await t.show(null);
+  t.states.length = 0;
+  await t.show(options);
+  assert.deepEqual([...new Set(t.states.map(state => state.isReady))], [true]);
+  assert.equal(t.forms.form.state.isReady, true);
+});
+
+test('resetForm does not change isReady', async () => {
+  const t = await mount({ preFill: { formPreFiller: { enable: true, fn: () => later({ name: 'Sita' }, 60) } } }, {});
+  act(() => t.form.resetForm());
+  assert.deepEqual([t.form.formState.isReady, t.ctx.state.isReady], [false, false]);
+  await wait(100);
+  act(() => t.form.resetForm());
+  assert.deepEqual([t.form.formState.isReady, t.ctx.state.isReady], [true, true]);
+});
+
+test('isMounted in the context is true from the mount to the unmount, and a change re-renders the consumers', async () => {
+  const t = await mountControls({}, undefined, {});
+  assert.equal(t.forms.form.isMounted, true);
+  await act(() => t.handle.changeValue('name', 'typed'));
+  let renders = t.watchRenders;
+  await t.show(null);
+  assert.deepEqual([t.forms.form.isMounted, t.forms.form.values], [false, { name: 'typed' }]);
+  assert.ok(t.watchRenders > renders);
+  renders = t.watchRenders;
+  await t.show({});
+  assert.equal(t.forms.form.isMounted, true);
+  assert.ok(t.watchRenders > renders);
+});
+
+test('the handle is one object for the life of the form, and its copy in the context reads the latest state', async () => {
+  const t = await mountControls({}, undefined, {});
+  const { handle } = t.forms.form;
+  await act(() => t.form.register('name').onChange('typed'));
+  await t.show({ validationSchema: nameSchema, validateOnSubmit: true });
+  assert.deepEqual([t.handle === handle, t.forms.form.handle === handle], [true, true]);
+  assert.deepEqual(handle.getValues(), { name: 'typed' });
+  assert.deepEqual(await run(() => handle.validate()), {});
+  await act(() => t.form.setValues({ name: '' }));
+  assert.deepEqual(await run(() => handle.validate()), { name: 'Required' });
+  assert.deepEqual(handle.getErrors(), { name: 'Required' });
+});
+
+test('getControlId gives the id of a control, and useFormsContextData gives every form by its name', async () => {
+  const t = await mount({});
+  assert.equal(getControlId('form', 'name'), t.form.register('name').id);
+  let forms;
+  const Form = ({ formName }) => useForm({ formName, initialValues: { [formName]: '' } }) && null;
+  const Watch = () => {
+    forms = useFormsContextData();
+    return null;
+  };
+  await act(() => root.render(h(FormProvider, {}, h(Form, { formName: 'one' }), h(Form, { formName: 'two' }), h(Watch))));
+  assert.deepEqual(
+    Object.entries(forms).map(([formName, form]) => [formName, form.values, form.isMounted, typeof form.handle.submit]),
+    [
+      ['one', { one: '' }, true, 'function'],
+      ['two', { two: '' }, true, 'function'],
+    ]
+  );
+});

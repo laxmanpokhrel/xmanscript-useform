@@ -8,6 +8,7 @@ The `sandBoxObject` is a crucial element of the form hook that empowers users to
 
 - **Type**: `React.Dispatch<React.SetStateAction<Record<string, any>>`
 - **Description**: This function is used to set the values of the form. It allows you to dynamically update the values of form fields, ensuring real-time synchronization with user input.
+- **Note**: `setValues` writes the values directly. It skips the steps that the `onChange` of a control runs: `setEnable`, `touchOnChange`, `setCustomValue` and `onChangeInterceptor`. `handle.changeValue` of the [form handle](./formHandle.md) runs them.
 
 ### 2. `setErrors`
 

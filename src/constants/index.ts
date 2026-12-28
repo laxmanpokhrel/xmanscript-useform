@@ -9,6 +9,7 @@ export const defaultFormState: formStateType = {
   hasError: false,
   submissionError: null,
   hasChanges: false,
+  isReady: false,
 };
 
 // current state of the form

@@ -10,6 +10,7 @@ export type formStateType = {
   hasError: boolean;
   submissionError: any;
   hasChanges: boolean;
+  isReady: boolean;
 };
 export interface ISandBoxObject {
   setValues: React.Dispatch<React.SetStateAction<Record<string, any>>>;
@@ -44,12 +45,43 @@ export type RegisterParamProps = {
   setEnable?: ((props: SetEnableInputProps) => boolean) | boolean;
 };
 
+export interface IControlDescription {
+  name: string; // control name. A nested control uses the yup path, for example "address.city".
+  type: string; // "string", "number", "boolean", "date", "array", "object", "mixed" or "unknown"
+  required: boolean;
+  label?: string;
+  description?: string;
+  options?: Array<{ label: string; value: unknown }>;
+  registered: boolean; // a control with this name called register() in the latest render
+  enabled: boolean; // the same value as register(name).enable
+}
+
+export type FormSubmitResult =
+  | { status: 'invalid'; errors: Record<string, any> }
+  | { status: 'submitted' }
+  | { status: 'failed'; error: unknown }
+  | { status: 'skipped'; reason: 'nested' | 'submitting' };
+
+// controls a form from outside its component
+export interface IFormHandle {
+  describeControls(): IControlDescription[];
+  getValues(): Record<string, any>;
+  getErrors(): Record<string, any>;
+  changeValue(controlName: string, value: unknown): void;
+  changeValues(update: Record<string, unknown>): void;
+  validate(): Promise<Record<string, any>>;
+  submit(): Promise<FormSubmitResult>;
+  focusControl(controlName: string): boolean;
+}
+
 export type formContextStateType = {
   state: formStateType;
   values: Record<string, any>;
   errors: Record<string, any>;
   touchedErrors: Record<string, any>;
   sandBoxObject?: ISandBoxObject;
+  handle: IFormHandle;
+  isMounted: boolean;
 };
 
 export type UseFormOutputType = {
@@ -65,6 +97,7 @@ export type UseFormOutputType = {
   ) => Promise<void>;
   setFormState: React.Dispatch<React.SetStateAction<formStateType>>;
   resetForm: () => void;
+  handle: IFormHandle;
 };
 
 export type UpdateFormStateProps = { formName: string; update: Partial<formStateType> };
@@ -82,7 +115,7 @@ export type SettingsType = {
 
 export type ContextValueType = {
   formContextData: Record<string, formContextStateType>;
-  registerForm: (formName: string) => () => void;
+  registerForm: (formName: string, handle: IFormHandle) => () => void;
   updateFormState: ({ formName, update }: UpdateFormStateProps) => void;
   updateFormValues: ({ formName, update }: UpdateFormDataProps) => void;
   updateFormErrors: ({ formName, update }: UpdateFormErrorsProps) => void;
@@ -163,6 +196,8 @@ export interface IUseFormInputProps {
   preFill?: PrefillType;
   parcel?: any | null;
   persistValues?: boolean;
+  // what `handle.describeControls()` cannot read from `validationSchema` or `initialValues`
+  controls?: Record<string, Partial<Pick<IControlDescription, 'label' | 'description' | 'type' | 'options'>>>;
 }
 
 export type ValidateFormValuesProps = {
