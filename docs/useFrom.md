@@ -218,6 +218,22 @@ By default form is validated when the value changes and before submiting form. W
 12. `settings`:
     - **Description**: This object accepts settings related to `DEBOUNCE_TIME`, `SCROLL_DELAY`, `parcel`, `preventUnload`. `DEBOUNCE_TIME` determines the debounce time for form validation. The default value is 300 milliseconds. `SCROLL_DELAY` determines the delay in scroll to error control. `parcel` is the object that you want to pass in to every form inside that form context. And `preventUnload` is a `boolean` value which if set to `true` indicates that the browser asks before the page is left or reloaded while the form has unsaved changes. It is off by default.
 
+13. `controls`:
+    - **Description**: This object adds to what `handle.describeControls()` says about the controls. Each key is a control name, and each value can have `label`, `description`, `type` and `options`.
+    - **Usage**: Use it for what `validationSchema` and `initialValues` do not say. Each field replaces the same field of the description.
+    ```ts
+        const { handle } = useForm({
+          formName: 'user_detail_form',
+          initialValues: { fullName: 'Harka Bahadur', gender: 'male' },
+          controls: {
+            fullName: { label: 'Full name', description: 'As in the passport' },
+            gender: { options: [{ label: 'Male', value: 'male' }, { label: 'Female', value: 'female' }] },
+          },
+        });
+    ```
+
+##### Learn more about the form handle [here](./formHandle.md).
+
 
 The `useForm` function also provides the following output attributes:
 
@@ -243,6 +259,9 @@ The `useForm` function also provides the following output attributes:
 
 - **`resetForm`**: 
   - *Description*: Resets the form to `initialValues`, or to the prefilled values if the form was prefilled.
+
+- **`handle`**:
+  - *Description*: The [form handle](./formHandle.md). It controls the form from outside its component: it describes the controls, changes them through the steps of `onChange`, validates, submits and focuses a control.
 
 
 These attributes and options provide flexibility and control over form initialization, validation, and handling within your application.

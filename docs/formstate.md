@@ -32,3 +32,9 @@ When working with forms using `useForm`, you can access various states to handle
 7. **`isSubmissionSuccess` (boolean):**
    - Indicates whether a submission was successful.
    - `true` if there is a submission success, `false` otherwise.
+
+8. **`isReady` (boolean):**
+   - Indicates whether the form has its starting values.
+   - `true` from the first render when no prefill runs. That is the case when no prefill is enabled, and when a persisted form is already prefilled.
+   - `false` from the mount when a prefill runs, and `true` when the prefill has ended, also when it failed.
+   - `resetForm` does not change it.

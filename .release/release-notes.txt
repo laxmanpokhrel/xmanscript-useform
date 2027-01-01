@@ -1,16 +1,15 @@
-# Breaking changes
-- Install react and yup in your app, they are now peer dependencies only.
-- Nested Yup errors are nested: errors.address.city instead of errors['address.city'].
-- differencePacket contains a changed list or date whole.
-- Checkboxes give true or false instead of "on".
-- The leave-page warning is off unless settings.preventUnload is true. The unused top-level preventUnload option is removed from the types.
-- Renamed in formState: isSubmitionError is now isSubmissionError, isSubmitionSuccess is now isSubmissionSuccess, submitionError is now submissionError.
-- hasError starts as false.
-- A failed save no longer causes an uncaught error. It is in formState, and onSubmitHandler() still rejects.
-- resetForm() goes back to the prefilled values if the form was prefilled, and clears the submit state.
-- Values and errors in the context are replaced, not merged.
+# New
+- Form handle: useForm() returns handle, an object that controls the form from outside its component. A test, a step of a wizard or an assistant can use it. See docs/formHandle.md.
+- handle.describeControls() lists the controls with their name, type, required, label, description, options, registered and enabled. It reads a Yup object schema, or initialValues when the form has none.
+- handle.changeValue() and handle.changeValues() change a control through the same steps as its onChange: setEnable, touchOnChange, setCustomValue and onChangeInterceptor.
+- handle.validate() validates as a submit does and resolves with the errors.
+- handle.submit() submits and resolves with the outcome: invalid, submitted, failed or skipped. It never rejects.
+- handle.focusControl() scrolls to a control and focuses it.
+- handle.getValues() and handle.getErrors() give the latest values and errors, also for a change made in the same tick.
+- formState.isReady is true when the prefill of the form has finished.
+- Each form in the context has handle and isMounted, and useFormsContextData() gives every form of the FormProvider by its name.
+- The controls input of useForm() sets the label, description, type and options of a control.
+- getControlId(formName, controlName) gives the id of the element of a control.
+- New types: IFormHandle, IControlDescription and FormSubmitResult.
 # Fixes
-- The package loads in Node, webpack and esbuild.
-- A failed save is never reported as a success.
-- preFill, persistValues, setEnable, SCROLL_DELAY, parcel on FormProvider and scrolling to the first error work as documented.
-- Async Yup rules work, late validation answers are ignored, and a double submit saves once.
+- setEnable gets the values with the changes made earlier in the same tick.
